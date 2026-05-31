@@ -11,3 +11,10 @@ Desktop.ini
 # Logs / temp
 *.log
 *.tmp
+
+# Secrets — НИКОГДА не коммитить токены/пароли
+*.txt
+мой токен.txt
+*token*
+*secret*
+.env

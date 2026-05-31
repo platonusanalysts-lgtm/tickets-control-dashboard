@@ -19,6 +19,13 @@
   header p{margin:4px 0 0;font-size:13px;opacity:.85}
   .wrap{max-width:1400px;margin:0 auto;padding:20px 24px 60px}
 
+  /* Tabs */
+  .tabs{display:flex;gap:6px;margin-bottom:18px}
+  .tab{padding:9px 16px;border:1px solid var(--line);background:#fff;border-radius:9px;
+       cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)}
+  .tab.active{background:var(--brand);border-color:var(--brand);color:#fff}
+  .view{display:none}.view.active{display:block}
+
   /* KPI */
   .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:20px}
   .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;
@@ -35,6 +42,7 @@
   .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
         padding:16px;box-shadow:var(--shadow)}
   .card h3{margin:0 0 12px;font-size:13px;font-weight:650;color:var(--ink)}
+  .card h3 .hint{font-weight:400;color:var(--muted);font-size:11px}
   .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:12px}
   .bar-row .name{width:118px;flex:none;color:var(--muted);white-space:nowrap;
        overflow:hidden;text-overflow:ellipsis}
@@ -45,6 +53,13 @@
   .stack span{display:block;height:100%}
   .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--muted)}
   .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  /* Weekly dynamics */
+  .weeks{display:flex;align-items:flex-end;gap:7px;height:150px;padding:8px 2px 0}
+  .wk{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+  .wk .pair{display:flex;align-items:flex-end;gap:3px;height:100%;width:100%;justify-content:center}
+  .wk .pair span{width:9px;border-radius:3px 3px 0 0;min-height:2px;transition:height .3s}
+  .wk .lab{font-size:9px;color:var(--muted);white-space:nowrap}
 
   /* Toolbar / filters */
   .toolbar{background:var(--panel);border:1px solid var(--line);border-radius:12px;
@@ -61,6 +76,7 @@
   button{border:1px solid var(--line);background:#fff;color:var(--ink);
          border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;font-weight:550}
   button:hover{background:#f7f9fc}
+  button:disabled{opacity:.45;cursor:default}
   button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
   button.primary:hover{background:#2f49b8}
   button.ghost{background:transparent}
@@ -78,6 +94,7 @@
      font-size:12px;color:var(--muted);font-weight:600;z-index:1}
   th:hover{color:var(--ink)}
   th .arrow{opacity:.5;font-size:10px}
+  tbody tr{cursor:pointer}
   tbody tr:hover{background:#f7f9fc}
   td a{color:var(--brand);text-decoration:none;font-weight:550}
   td a:hover{text-decoration:underline}
@@ -93,6 +110,20 @@
   .cx-low{color:#2f9e44}.cx-mid{color:#f08c00}.cx-high{color:#e03131}
   .empty{padding:40px;text-align:center;color:var(--muted)}
 
+  /* Pagination */
+  .pager{display:flex;justify-content:space-between;align-items:center;gap:12px;
+         padding:10px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .pager .nav{display:flex;align-items:center;gap:8px}
+  .pager .info{font-size:12px;color:var(--muted)}
+  .pager select{min-width:auto}
+
+  /* Rating table */
+  .rating-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+               box-shadow:var(--shadow);overflow:hidden;margin-top:20px}
+  .rating-card .table-head{border-bottom:1px solid var(--line)}
+  .rank{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--brand-soft);
+        color:var(--brand);font-weight:700;font-size:11px;align-items:center;justify-content:center}
+
   /* Modal */
   .overlay{position:fixed;inset:0;background:rgba(16,24,40,.45);display:none;
            align-items:center;justify-content:center;padding:20px;z-index:50}
@@ -106,6 +137,8 @@
           max-height:300px;overflow:auto}
   .modal .row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
   .modal .x{float:right;cursor:pointer;color:var(--muted);font-size:20px;line-height:1}
+  .dl{display:grid;grid-template-columns:140px 1fr;gap:8px 14px;font-size:13px}
+  .dl dt{color:var(--muted)}.dl dd{margin:0;font-weight:550}
   @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.charts{grid-template-columns:1fr}}
   @media(max-width:680px){.kpis{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -153,17 +186,68 @@
     </div>
   </div>
 
-  <!-- Table -->
-  <div class="table-card">
-    <div class="table-head">
-      <strong>Реестр заявок</strong>
-      <span class="count" id="rowCount"></span>
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" data-view="registry">Реестр</div>
+    <div class="tab" data-view="analytics">Аналитика</div>
+  </div>
+
+  <!-- Registry view -->
+  <div class="view active" id="viewRegistry">
+    <div class="table-card">
+      <div class="table-head">
+        <strong>Реестр заявок</strong>
+        <span class="count" id="rowCount"></span>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr id="thead"></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <div class="info" id="pageInfo"></div>
+        <div class="nav">
+          <label class="info">Строк на странице
+            <select id="pageSize">
+              <option>25</option><option selected>50</option>
+              <option>100</option><option value="all">Все</option>
+            </select>
+          </label>
+          <button id="pgFirst">«</button>
+          <button id="pgPrev">‹ Назад</button>
+          <button id="pgNext">Вперёд ›</button>
+          <button id="pgLast">»</button>
+        </div>
+      </div>
     </div>
-    <div class="scroll">
-      <table>
-        <thead><tr id="thead"></tr></thead>
-        <tbody id="tbody"></tbody>
-      </table>
+  </div>
+
+  <!-- Analytics view -->
+  <div class="view" id="viewAnalytics">
+    <div class="card">
+      <h3>Динамика по неделям <span class="hint">(последние 12 недель, по текущей выборке)</span></h3>
+      <div class="weeks" id="weeks"></div>
+      <div class="legend">
+        <span><i style="background:#4dabf7"></i>Поступило</span>
+        <span><i style="background:#69db7c"></i>Завершено</span>
+      </div>
+    </div>
+
+    <div class="rating-card">
+      <div class="table-head">
+        <strong>Рейтинг исполнительской дисциплины</strong>
+        <span class="count">сортировка по SLA · по текущей выборке</span>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr>
+            <th>#</th><th>Сотрудник</th><th>Отдел</th><th>Всего</th>
+            <th>Завершено</th><th>Нарушения</th><th>SLA, %</th><th>Ср. время, дн.</th>
+          </tr></thead>
+          <tbody id="ratingBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 </div>
@@ -179,6 +263,20 @@
       <button id="mCsv">Скачать отчёт (CSV)</button>
       <button class="primary" id="mMail">Отправить письмо начальнику</button>
       <button class="ghost" id="mClose2">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ticket detail modal -->
+<div class="overlay" id="detailOverlay">
+  <div class="modal">
+    <span class="x" id="dClose">&times;</span>
+    <h2 id="dTitle">Заявка</h2>
+    <div class="sub" id="dSub"></div>
+    <dl class="dl" id="dBody"></dl>
+    <div class="row">
+      <button class="primary" id="dOpen">Открыть в источнике</button>
+      <button class="ghost" id="dClose2">Закрыть</button>
     </div>
   </div>
 </div>
@@ -254,9 +352,11 @@ function genData(n){
   return rows;
 }
 const DATA = genData(160);
+const byIdx = Object.fromEntries(DATA.map(r=>[r.idx,r]));
 
 /* ===== Состояние / фильтры ===== */
-const state = {dept:"",emp:"",status:"",type:"",cx:"",from:"",to:"",q:"",sortKey:"idx",sortDir:1};
+const state = {dept:"",emp:"",status:"",type:"",cx:"",from:"",to:"",q:"",
+               sortKey:"idx",sortDir:1,page:1,pageSize:50};
 
 function fillSelect(el,items,allLabel){
   el.innerHTML = `<option value="">${allLabel}</option>` +
@@ -295,11 +395,9 @@ function metrics(rows){
   const done = rows.filter(r=>r.status==="Завершена").length;
   const active = rows.filter(r=>r.status==="В работе"||r.status==="На проверке").length;
   const late = rows.filter(r=>r.sla!=="ok").length;
-  // SLA: доля «в срок» среди тех, по кому срок наступил (завершённые + просроченные)
   const slaBase = rows.filter(r=>r.status==="Завершена"||r.sla==="overdue");
   const slaOk = slaBase.filter(r=>r.sla==="ok").length;
   const slaPct = slaBase.length ? Math.round(slaOk/slaBase.length*100) : 0;
-  // среднее время решения по завершённым
   const finished = rows.filter(r=>r.completed);
   const avg = finished.length ? Math.round(finished.reduce((s,r)=>
     s+(r.completed-r.submitted)/86400000,0)/finished.length) : 0;
@@ -352,7 +450,61 @@ function deptComplexityChart(el,rows){
   }).join("") || `<div class="empty">Нет данных</div>`;
 }
 
-/* ===== Рендер таблицы ===== */
+/* ===== Аналитика: динамика по неделям ===== */
+function startOfWeek(d){const x=new Date(d);const day=(x.getDay()+6)%7;
+  x.setDate(x.getDate()-day);x.setHours(0,0,0,0);return x;}
+function renderWeekly(rows){
+  const cur = startOfWeek(TODAY);
+  const weeks = [];
+  for(let i=11;i>=0;i--) weeks.push(addDays(cur,-7*i));
+  const keys = weeks.map(w=>w.getTime());
+  const sub = keys.map(()=>0), don = keys.map(()=>0);
+  const idxOf = d => keys.indexOf(startOfWeek(d).getTime());
+  rows.forEach(r=>{
+    const i = idxOf(r.submitted); if(i>=0) sub[i]++;
+    if(r.completed){const j=idxOf(r.completed); if(j>=0) don[j]++;}
+  });
+  const max = Math.max(1,...sub,...don);
+  document.getElementById("weeks").innerHTML = weeks.map((w,i)=>{
+    const lab = String(w.getDate()).padStart(2,"0")+"."+String(w.getMonth()+1).padStart(2,"0");
+    return `<div class="wk" title="Неделя с ${fmt(w)}: поступило ${sub[i]}, завершено ${don[i]}">
+      <div class="pair">
+        <span style="height:${sub[i]/max*110}px;background:#4dabf7"></span>
+        <span style="height:${don[i]/max*110}px;background:#69db7c"></span>
+      </div><span class="lab">${lab}</span></div>`;
+  }).join("");
+}
+
+/* ===== Аналитика: рейтинг дисциплины ===== */
+function renderRating(rows){
+  const map={};
+  rows.forEach(r=>{
+    const o = map[r.employee] || (map[r.employee]={emp:r.employee,dept:r.dept,
+      total:0,done:0,late:0,slaBase:0,slaOk:0,days:0,fin:0});
+    o.total++;
+    if(r.status==="Завершена") o.done++;
+    if(r.sla!=="ok") o.late++;
+    if(r.status==="Завершена"||r.sla==="overdue"){o.slaBase++; if(r.sla==="ok") o.slaOk++;}
+    if(r.completed){o.fin++; o.days+=(r.completed-r.submitted)/86400000;}
+  });
+  const arr = Object.values(map).map(o=>({...o,
+    sla:o.slaBase?Math.round(o.slaOk/o.slaBase*100):null,
+    avg:o.fin?Math.round(o.days/o.fin):null}));
+  arr.sort((a,b)=>(b.sla??-1)-(a.sla??-1) || a.late-b.late || b.total-a.total);
+  const body = document.getElementById("ratingBody");
+  if(!arr.length){body.innerHTML=`<tr><td colspan="8" class="empty">Нет данных</td></tr>`;return;}
+  body.innerHTML = arr.map((o,i)=>{
+    const slaCls = o.sla==null?"":o.sla>=85?"sla-ok":o.sla>=60?"sla-overdue":"sla-late";
+    return `<tr>
+      <td><span class="rank">${i+1}</span></td>
+      <td>${o.emp}</td><td>${o.dept}</td><td>${o.total}</td><td>${o.done}</td>
+      <td class="${o.late?'sla-late':''}">${o.late}</td>
+      <td class="${slaCls}">${o.sla==null?'—':o.sla+'%'}</td>
+      <td>${o.avg==null?'—':o.avg}</td></tr>`;
+  }).join("");
+}
+
+/* ===== Реестр: таблица + сортировка + пагинация ===== */
 const COLS = [
   {k:"idx",t:"№"},{k:"dept",t:"Отдел"},{k:"employee",t:"ФИО"},{k:"ticket",t:"Заявка"},
   {k:"client",t:"Клиент"},{k:"submitted",t:"Подана"},{k:"status",t:"Статус"},
@@ -372,7 +524,7 @@ function renderHead(){
   thead.querySelectorAll("th").forEach(th=>th.onclick=()=>{
     const k=th.dataset.k;
     if(state.sortKey===k) state.sortDir*=-1; else {state.sortKey=k;state.sortDir=1;}
-    render();
+    state.page=1; render();
   });
 }
 function sortRows(rows){
@@ -384,10 +536,21 @@ function sortRows(rows){
     return (x>y?1:x<y?-1:0)*d;
   });
 }
-function renderTable(rows){
-  rowCount.textContent = `Показано ${rows.length} из ${DATA.length}`;
-  if(!rows.length){tbody.innerHTML=`<tr><td colspan="${COLS.length}" class="empty">Ничего не найдено — измените фильтры</td></tr>`;return;}
-  tbody.innerHTML = rows.map(r=>`<tr>
+function pageCount(){
+  if(state.pageSize==="all") return 1;
+  return Math.max(1,Math.ceil(currentRows.length/state.pageSize));
+}
+function renderTablePage(){
+  rowCount.textContent = `Показано ${currentRows.length} из ${DATA.length}`;
+  if(!currentRows.length){
+    tbody.innerHTML=`<tr><td colspan="${COLS.length}" class="empty">Ничего не найдено — измените фильтры</td></tr>`;
+    pageInfo.textContent=""; updatePagerButtons(); return;
+  }
+  const size = state.pageSize==="all" ? currentRows.length : state.pageSize;
+  if(state.page>pageCount()) state.page=pageCount();
+  const start=(state.page-1)*size;
+  const slice=currentRows.slice(start,start+size);
+  tbody.innerHTML = slice.map(r=>`<tr data-idx="${r.idx}">
     <td>${r.idx}</td><td>${r.dept}</td><td>${r.employee}</td>
     <td><a href="${r.url}" target="_blank" rel="noopener">${r.ticket}</a></td>
     <td>${r.client}</td><td>${fmt(r.submitted)}</td>
@@ -397,6 +560,33 @@ function renderTable(rows){
     <td>${fmt(r.deadline)}</td>
     <td class="${SLACLS[r.sla]}">${SLATXT[r.sla]}</td>
   </tr>`).join("");
+  pageInfo.textContent = `Страница ${state.page} из ${pageCount()} · строки ${start+1}–${Math.min(start+size,currentRows.length)}`;
+  updatePagerButtons();
+}
+function updatePagerButtons(){
+  const last=pageCount();
+  pgFirst.disabled=pgPrev.disabled=(state.page<=1);
+  pgNext.disabled=pgLast.disabled=(state.page>=last);
+}
+
+/* ===== Карточка заявки ===== */
+let detailRow=null;
+function openDetail(idx){
+  const r=byIdx[idx]; if(!r) return;
+  detailRow=r;
+  document.getElementById("dTitle").textContent="Заявка "+r.ticket;
+  document.getElementById("dSub").textContent=`${r.dept} · ${r.employee}`;
+  const rows=[
+    ["Отдел",r.dept],["Сотрудник",r.employee],
+    ["Номер заявки",r.ticket],["Клиент",r.client],
+    ["Тип",r.type],["Сложность",r.complexity],
+    ["Статус",r.status],["Подана",fmt(r.submitted)],
+    ["Плановый срок",fmt(r.deadline)],["Завершена",fmt(r.completed)||"—"],
+    ["Нарушение срока",SLATXT[r.sla]]
+  ];
+  document.getElementById("dBody").innerHTML =
+    rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("");
+  document.getElementById("detailOverlay").classList.add("open");
 }
 
 /* ===== Главный рендер ===== */
@@ -408,9 +598,11 @@ function render(){
   barChart(chartType,countBy(filtered,"type"),k=>TYPE_COLOR[k]||"#adb5bd");
   barChart(chartStatus,countBy(filtered,"status"),k=>STATUS_COLOR[k]||"#adb5bd");
   deptComplexityChart(chartDept,filtered);
+  renderWeekly(filtered);
+  renderRating(filtered);
   renderHead();
   currentRows = sortRows(filtered);
-  renderTable(currentRows);
+  renderTablePage();
 }
 
 /* ===== CSV ===== */
@@ -459,9 +651,9 @@ ${typeLines||"   — нет данных"}`;
 let reportCtx=null;
 function openReport(){
   const dept = state.dept || Object.keys(DEPTS)[0];
-  if(!state.dept){state.dept=dept;fDept.value=dept;refreshEmpSelect();render();}
+  if(!state.dept){state.dept=dept;fDept.value=dept;refreshEmpSelect();state.page=1;render();}
   reportCtx = buildReport(dept);
-  mSub.textContent = state.dept ? `Отдел: ${dept} · ${reportCtx.rows.length} заявок` : "";
+  mSub.textContent = `Отдел: ${dept} · ${reportCtx.rows.length} заявок`;
   mReport.textContent = reportCtx.text;
   overlay.classList.add("open");
 }
@@ -475,23 +667,47 @@ function init(){
   fillSelect(fCx,CX,"Любая сложность");
   refreshEmpSelect();
 
-  fDept.onchange=()=>{state.dept=fDept.value;refreshEmpSelect();render();};
-  fEmp.onchange=()=>{state.emp=fEmp.value;render();};
-  fStatus.onchange=()=>{state.status=fStatus.value;render();};
-  fType.onchange=()=>{state.type=fType.value;render();};
-  fCx.onchange=()=>{state.cx=fCx.value;render();};
-  fFrom.onchange=()=>{state.from=fFrom.value;render();};
-  fTo.onchange=()=>{state.to=fTo.value;render();};
-  fSearch.oninput=()=>{state.q=fSearch.value;render();};
+  const reset=()=>{state.page=1;};
+  fDept.onchange=()=>{state.dept=fDept.value;refreshEmpSelect();reset();render();};
+  fEmp.onchange=()=>{state.emp=fEmp.value;reset();render();};
+  fStatus.onchange=()=>{state.status=fStatus.value;reset();render();};
+  fType.onchange=()=>{state.type=fType.value;reset();render();};
+  fCx.onchange=()=>{state.cx=fCx.value;reset();render();};
+  fFrom.onchange=()=>{state.from=fFrom.value;reset();render();};
+  fTo.onchange=()=>{state.to=fTo.value;reset();render();};
+  fSearch.oninput=()=>{state.q=fSearch.value;reset();render();};
 
   btnReset.onclick=()=>{
-    Object.assign(state,{dept:"",emp:"",status:"",type:"",cx:"",from:"",to:"",q:""});
+    Object.assign(state,{dept:"",emp:"",status:"",type:"",cx:"",from:"",to:"",q:"",page:1});
     [fDept,fEmp,fStatus,fType,fCx,fFrom,fTo,fSearch].forEach(e=>e.value="");
     refreshEmpSelect();render();
   };
   btnCsv.onclick=()=>downloadCsv(toCsv(currentRows),`Реестр_заявок_${fmt(TODAY)}.csv`);
   btnReport.onclick=openReport;
 
+  // Tabs
+  document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    document.getElementById(t.dataset.view==="registry"?"viewRegistry":"viewAnalytics").classList.add("active");
+  });
+
+  // Pagination
+  pageSize.onchange=()=>{state.pageSize=pageSize.value==="all"?"all":+pageSize.value;state.page=1;renderTablePage();};
+  pgFirst.onclick=()=>{state.page=1;renderTablePage();};
+  pgPrev.onclick=()=>{if(state.page>1){state.page--;renderTablePage();}};
+  pgNext.onclick=()=>{if(state.page<pageCount()){state.page++;renderTablePage();}};
+  pgLast.onclick=()=>{state.page=pageCount();renderTablePage();};
+
+  // Row click → detail
+  tbody.onclick=e=>{
+    if(e.target.closest("a")) return;          // не перехватываем клик по ссылке
+    const tr=e.target.closest("tr[data-idx]");
+    if(tr) openDetail(+tr.dataset.idx);
+  };
+
+  // Report modal
   mClose.onclick=mClose2.onclick=()=>overlay.classList.remove("open");
   overlay.onclick=e=>{if(e.target===overlay)overlay.classList.remove("open");};
   mCsv.onclick=()=>{if(reportCtx)downloadCsv(toCsv(reportCtx.rows),`Отчёт_${state.dept}_${fmt(TODAY)}.csv`);};
@@ -500,6 +716,17 @@ function init(){
     const subj=`Отчёт по отделу ${state.dept} на ${fmt(TODAY)}`;
     location.href=`mailto:?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(reportCtx.text)}`;
   };
+
+  // Detail modal
+  const closeDetail=()=>document.getElementById("detailOverlay").classList.remove("open");
+  document.getElementById("dClose").onclick=closeDetail;
+  document.getElementById("dClose2").onclick=closeDetail;
+  document.getElementById("detailOverlay").onclick=e=>{
+    if(e.target.id==="detailOverlay") closeDetail();};
+  document.getElementById("dOpen").onclick=()=>{if(detailRow)window.open(detailRow.url,"_blank","noopener");};
+
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"){
+    overlay.classList.remove("open");closeDetail();}});
 
   render();
 }
