@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Контроль исполнения заявок · Прототип</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --panel:#ffffff; --ink:#1f2733; --muted:#697586;
+    --line:#e3e8f0; --brand:#3b5bdb; --brand-soft:#eef2ff;
+    --ok:#2f9e44; --warn:#f08c00; --bad:#e03131; --hold:#868e96;
+    --shadow:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+  header{background:linear-gradient(90deg,#2b3a8c,#3b5bdb);color:#fff;padding:18px 24px}
+  header h1{margin:0;font-size:18px;font-weight:650}
+  header p{margin:4px 0 0;font-size:13px;opacity:.85}
+  .wrap{max-width:1400px;margin:0 auto;padding:20px 24px 60px}
+
+  /* KPI */
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:20px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+       padding:14px 16px;box-shadow:var(--shadow)}
+  .kpi .label{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .kpi .val{font-size:24px;font-weight:700}
+  .kpi .sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .kpi.accent .val{color:var(--brand)}
+  .kpi.bad .val{color:var(--bad)}
+  .kpi.ok .val{color:var(--ok)}
+
+  /* Charts */
+  .charts{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px;margin-bottom:20px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+        padding:16px;box-shadow:var(--shadow)}
+  .card h3{margin:0 0 12px;font-size:13px;font-weight:650;color:var(--ink)}
+  .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:12px}
+  .bar-row .name{width:118px;flex:none;color:var(--muted);white-space:nowrap;
+       overflow:hidden;text-overflow:ellipsis}
+  .bar-track{flex:1;background:#f0f2f7;border-radius:6px;height:16px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:6px;transition:width .3s}
+  .bar-row .cnt{width:64px;flex:none;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+  .stack{display:flex;height:18px;border-radius:6px;overflow:hidden;background:#f0f2f7}
+  .stack span{display:block;height:100%}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--muted)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  /* Toolbar / filters */
+  .toolbar{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+           padding:14px 16px;box-shadow:var(--shadow);margin-bottom:16px}
+  .filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:11px;color:var(--muted)}
+  select,input[type=text],input[type=date]{
+    border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px;
+    background:#fff;color:var(--ink);min-width:140px}
+  input[type=text]{min-width:230px}
+  .field.search{flex:1;min-width:240px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  button{border:1px solid var(--line);background:#fff;color:var(--ink);
+         border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;font-weight:550}
+  button:hover{background:#f7f9fc}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  button.primary:hover{background:#2f49b8}
+  button.ghost{background:transparent}
+
+  /* Table */
+  .table-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+              box-shadow:var(--shadow);overflow:hidden}
+  .table-head{display:flex;justify-content:space-between;align-items:center;
+              padding:12px 16px;border-bottom:1px solid var(--line)}
+  .table-head .count{font-size:12px;color:var(--muted)}
+  .scroll{overflow:auto;max-height:62vh}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{position:sticky;top:0;background:#fafbfe;cursor:pointer;user-select:none;
+     font-size:12px;color:var(--muted);font-weight:600;z-index:1}
+  th:hover{color:var(--ink)}
+  th .arrow{opacity:.5;font-size:10px}
+  tbody tr:hover{background:#f7f9fc}
+  td a{color:var(--brand);text-decoration:none;font-weight:550}
+  td a:hover{text-decoration:underline}
+  .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+  .b-new{background:#e7f5ff;color:#1971c2}
+  .b-prog{background:#fff4e6;color:#e8590c}
+  .b-check{background:#f3f0ff;color:#7048e8}
+  .b-done{background:#ebfbee;color:#2f9e44}
+  .b-hold{background:#f1f3f5;color:#495057}
+  .sla-ok{color:var(--ok);font-weight:600}
+  .sla-late{color:var(--bad);font-weight:600}
+  .sla-overdue{color:var(--warn);font-weight:600}
+  .cx-low{color:#2f9e44}.cx-mid{color:#f08c00}.cx-high{color:#e03131}
+  .empty{padding:40px;text-align:center;color:var(--muted)}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(16,24,40,.45);display:none;
+           align-items:center;justify-content:center;padding:20px;z-index:50}
+  .overlay.open{display:flex}
+  .modal{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:22px 24px;
+         box-shadow:0 12px 40px rgba(16,24,40,.25)}
+  .modal h2{margin:0 0 4px;font-size:17px}
+  .modal .sub{color:var(--muted);font-size:12px;margin-bottom:16px}
+  .report{background:#f7f9fc;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+          font-size:13px;white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;
+          max-height:300px;overflow:auto}
+  .modal .row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .modal .x{float:right;cursor:pointer;color:var(--muted);font-size:20px;line-height:1}
+  @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.charts{grid-template-columns:1fr}}
+  @media(max-width:680px){.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Система контроля исполнения заявок сотрудников</h1>
+  <p>Прототип · демонстрационные данные · актуально на <span id="today"></span></p>
+</header>
+
+<div class="wrap">
+  <!-- KPI -->
+  <div class="kpis" id="kpis"></div>
+
+  <!-- Charts -->
+  <div class="charts">
+    <div class="card"><h3>Характер заявок</h3><div id="chartType"></div></div>
+    <div class="card"><h3>Статусы (текущая загрузка)</h3><div id="chartStatus"></div></div>
+    <div class="card"><h3>Сложность по отделам</h3><div id="chartDept"></div>
+      <div class="legend">
+        <span><i style="background:#69db7c"></i>Низкая</span>
+        <span><i style="background:#ffd43b"></i>Средняя</span>
+        <span><i style="background:#ff8787"></i>Высокая</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="filters">
+      <div class="field"><label>Отдел</label><select id="fDept"></select></div>
+      <div class="field"><label>Сотрудник</label><select id="fEmp"></select></div>
+      <div class="field"><label>Статус</label><select id="fStatus"></select></div>
+      <div class="field"><label>Тип заявки</label><select id="fType"></select></div>
+      <div class="field"><label>Сложность</label><select id="fCx"></select></div>
+      <div class="field"><label>Подана с</label><input type="date" id="fFrom"></div>
+      <div class="field"><label>Подана по</label><input type="date" id="fTo"></div>
+      <div class="field search"><label>Поиск (ФИО, клиент, № заявки, отдел)</label>
+        <input type="text" id="fSearch" placeholder="Введите запрос…"></div>
+    </div>
+    <div class="actions">
+      <button class="ghost" id="btnReset">Сбросить фильтры</button>
+      <button id="btnCsv">Выгрузить выборку в CSV</button>
+      <button class="primary" id="btnReport">Отчёт начальнику отдела</button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-card">
+    <div class="table-head">
+      <strong>Реестр заявок</strong>
+      <span class="count" id="rowCount"></span>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Report modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <span class="x" id="mClose">&times;</span>
+    <h2>Отчёт начальнику отдела</h2>
+    <div class="sub" id="mSub"></div>
+    <div class="report" id="mReport"></div>
+    <div class="row">
+      <button id="mCsv">Скачать отчёт (CSV)</button>
+      <button class="primary" id="mMail">Отправить письмо начальнику</button>
+      <button class="ghost" id="mClose2">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== Конфигурация / справочники ===== */
+const TODAY = new Date(2026,4,31); // 2026-05-31 (демо-«сегодня»)
+const STATUSES = ["Новая","В работе","На проверке","Завершена","Отложена"];
+const TYPES = ["Баг","Ошибка клиента","Новый модуль","Доработка","Консультация"];
+const CX = ["Низкая","Средняя","Высокая"];
+const DEPTS = {
+  "Поддержка":   ["Иванова А.С.","Петров Д.М.","Смирнова Е.В.","Кузнецов И.А."],
+  "Разработка":  ["Соколов П.Р.","Михайлова О.Н.","Новиков А.А.","Фёдоров К.С."],
+  "Внедрение":   ["Волкова Т.И.","Зайцев М.Ю.","Лебедева Н.П."],
+  "QA":          ["Морозов С.В.","Павлова Д.А.","Тихонов Р.О."],
+  "Аналитика":   ["Орлова В.К.","Григорьев Л.Д."]
+};
+const CLIENTS = ["ООО «Ромашка»","АО «ТехноПром»","ГК «СтройИнвест»","ООО «МедиаЛайн»",
+  "ПАО «ЭнергоСеть»","ООО «АгроТрейд»","АО «ФинГрупп»","ООО «ЛогистикПро»",
+  "ООО «БиоФарм»","АО «РитейлМаркет»"];
+
+/* ===== Детерминированный генератор демо-данных ===== */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rnd = mulberry32(20260531);
+const pick = arr => arr[Math.floor(rnd()*arr.length)];
+const addDays = (d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fmt = d => d ? d.toISOString().slice(0,10) : "";
+
+function slaDays(type,cx){
+  let base = {"Низкая":3,"Средняя":7,"Высокая":14}[cx];
+  if(type==="Баг") base = Math.max(2,base-2);
+  if(type==="Новый модуль") base += 10;
+  if(type==="Консультация") base = 2;
+  return base;
+}
+
+function genData(n){
+  const deptNames = Object.keys(DEPTS);
+  const rows=[];
+  for(let i=1;i<=n;i++){
+    const dept = pick(deptNames);
+    const employee = pick(DEPTS[dept]);
+    const type = (dept==="Разработка") ? pick(["Баг","Новый модуль","Доработка","Доработка"])
+               : (dept==="Поддержка") ? pick(["Ошибка клиента","Консультация","Баг","Консультация"])
+               : pick(TYPES);
+    const cx = pick(CX);
+    const daysAgo = Math.floor(rnd()*120)+1;          // подана 1..120 дней назад
+    const submitted = addDays(TODAY,-daysAgo);
+    const deadline = addDays(submitted, slaDays(type,cx));
+    // статус с зависимостью от возраста
+    let status;
+    const r = rnd();
+    if(daysAgo>40)      status = r<.78?"Завершена":(r<.9?"Отложена":"На проверке");
+    else if(daysAgo>15) status = r<.5?"Завершена":(r<.75?"В работе":(r<.9?"На проверке":"Отложена"));
+    else                status = r<.35?"В работе":(r<.6?"Новая":(r<.8?"На проверке":"Завершена"));
+    let completed=null;
+    if(status==="Завершена"){
+      const work = Math.max(1,Math.round(slaDays(type,cx)*(0.5+rnd()*1.4)));
+      completed = addDays(submitted, work);
+      if(completed>TODAY) completed = addDays(TODAY,-1);
+    }
+    // признак нарушения срока
+    let sla;
+    if(completed){ sla = completed>deadline ? "late" : "ok"; }
+    else { sla = (status!=="Завершена" && deadline<TODAY) ? "overdue" : "ok"; }
+    const src = (type==="Новый модуль"||type==="Доработка"||(type==="Баг"&&dept==="Разработка"));
+    const ticket = (src?"JIRA-":"SD-") + (1000+i);
+    rows.push({idx:i,dept,employee,ticket,
+      url:"https://example.com/tickets/"+ticket,
+      client:pick(CLIENTS),submitted,status,completed,type,complexity:cx,deadline,sla});
+  }
+  return rows;
+}
+const DATA = genData(160);
+
+/* ===== Состояние / фильтры ===== */
+const state = {dept:"",emp:"",status:"",type:"",cx:"",from:"",to:"",q:"",sortKey:"idx",sortDir:1};
+
+function fillSelect(el,items,allLabel){
+  el.innerHTML = `<option value="">${allLabel}</option>` +
+    items.map(v=>`<option value="${v}">${v}</option>`).join("");
+}
+function refreshEmpSelect(){
+  const list = state.dept ? DEPTS[state.dept] : [...new Set(DATA.map(r=>r.employee))].sort();
+  fillSelect(fEmp,list,"Все сотрудники");
+  if(!list.includes(state.emp)){state.emp="";fEmp.value="";}
+  else fEmp.value=state.emp;
+}
+
+function applyFilters(){
+  const q = state.q.trim().toLowerCase();
+  const from = state.from?new Date(state.from):null;
+  const to = state.to?new Date(state.to):null;
+  return DATA.filter(r=>{
+    if(state.dept && r.dept!==state.dept) return false;
+    if(state.emp && r.employee!==state.emp) return false;
+    if(state.status && r.status!==state.status) return false;
+    if(state.type && r.type!==state.type) return false;
+    if(state.cx && r.complexity!==state.cx) return false;
+    if(from && r.submitted<from) return false;
+    if(to && r.submitted>to) return false;
+    if(q){
+      const hay = (r.employee+" "+r.client+" "+r.ticket+" "+r.dept).toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+/* ===== Метрики ===== */
+function metrics(rows){
+  const total = rows.length;
+  const done = rows.filter(r=>r.status==="Завершена").length;
+  const active = rows.filter(r=>r.status==="В работе"||r.status==="На проверке").length;
+  const late = rows.filter(r=>r.sla!=="ok").length;
+  // SLA: доля «в срок» среди тех, по кому срок наступил (завершённые + просроченные)
+  const slaBase = rows.filter(r=>r.status==="Завершена"||r.sla==="overdue");
+  const slaOk = slaBase.filter(r=>r.sla==="ok").length;
+  const slaPct = slaBase.length ? Math.round(slaOk/slaBase.length*100) : 0;
+  // среднее время решения по завершённым
+  const finished = rows.filter(r=>r.completed);
+  const avg = finished.length ? Math.round(finished.reduce((s,r)=>
+    s+(r.completed-r.submitted)/86400000,0)/finished.length) : 0;
+  return {total,done,active,late,slaPct,avg,slaBaseN:slaBase.length};
+}
+
+/* ===== Рендер KPI ===== */
+function renderKpis(m){
+  kpis.innerHTML = `
+   <div class="kpi"><div class="label">Всего заявок</div><div class="val">${m.total}</div></div>
+   <div class="kpi ok"><div class="label">Завершено</div><div class="val">${m.done}</div>
+     <div class="sub">${m.total?Math.round(m.done/m.total*100):0}% от выборки</div></div>
+   <div class="kpi accent"><div class="label">В работе / на проверке</div><div class="val">${m.active}</div></div>
+   <div class="kpi bad"><div class="label">Нарушение срока</div><div class="val">${m.late}</div>
+     <div class="sub">просрочка + опоздание</div></div>
+   <div class="kpi"><div class="label">SLA (в срок)</div>
+     <div class="val" style="color:${m.slaPct>=85?'var(--ok)':m.slaPct>=60?'var(--warn)':'var(--bad)'}">${m.slaPct}%</div>
+     <div class="sub">база: ${m.slaBaseN} заявок</div></div>
+   <div class="kpi"><div class="label">Среднее время решения</div><div class="val">${m.avg}<span style="font-size:14px"> дн.</span></div></div>`;
+}
+
+/* ===== Рендер графиков ===== */
+function barChart(el,counts,colorFn){
+  const max = Math.max(1,...Object.values(counts));
+  const total = Object.values(counts).reduce((a,b)=>a+b,0);
+  el.innerHTML = Object.entries(counts).map(([k,v])=>{
+    const pct = total?Math.round(v/total*100):0;
+    return `<div class="bar-row"><span class="name" title="${k}">${k}</span>
+      <span class="bar-track"><span class="bar-fill" style="width:${v/max*100}%;background:${colorFn(k)}"></span></span>
+      <span class="cnt">${v} · ${pct}%</span></div>`;
+  }).join("") || `<div class="empty">Нет данных</div>`;
+}
+function countBy(rows,key){const o={};rows.forEach(r=>o[r[key]]=(o[r[key]]||0)+1);return o;}
+const TYPE_COLOR = {"Баг":"#ff8787","Ошибка клиента":"#ffa94d","Новый модуль":"#4dabf7",
+  "Доработка":"#9775fa","Консультация":"#63e6be"};
+const STATUS_COLOR = {"Новая":"#74c0fc","В работе":"#ffa94d","На проверке":"#b197fc",
+  "Завершена":"#69db7c","Отложена":"#adb5bd"};
+
+function deptComplexityChart(el,rows){
+  const depts = Object.keys(DEPTS).filter(d=>rows.some(r=>r.dept===d));
+  const colors={"Низкая":"#69db7c","Средняя":"#ffd43b","Высокая":"#ff8787"};
+  el.innerHTML = depts.map(d=>{
+    const sub = rows.filter(r=>r.dept===d);
+    const t = sub.length;
+    const seg = CX.map(c=>{const n=sub.filter(r=>r.complexity===c).length;
+      return n?`<span style="width:${n/t*100}%;background:${colors[c]}" title="${d} · ${c}: ${n}"></span>`:"";}).join("");
+    return `<div class="bar-row"><span class="name" title="${d}">${d}</span>
+      <span class="stack" style="flex:1">${seg}</span>
+      <span class="cnt">${t}</span></div>`;
+  }).join("") || `<div class="empty">Нет данных</div>`;
+}
+
+/* ===== Рендер таблицы ===== */
+const COLS = [
+  {k:"idx",t:"№"},{k:"dept",t:"Отдел"},{k:"employee",t:"ФИО"},{k:"ticket",t:"Заявка"},
+  {k:"client",t:"Клиент"},{k:"submitted",t:"Подана"},{k:"status",t:"Статус"},
+  {k:"completed",t:"Завершена"},{k:"type",t:"Тип"},{k:"complexity",t:"Сложность"},
+  {k:"deadline",t:"Срок"},{k:"sla",t:"SLA"}
+];
+const STBADGE={"Новая":"b-new","В работе":"b-prog","На проверке":"b-check","Завершена":"b-done","Отложена":"b-hold"};
+const SLATXT={ok:"В срок",late:"С опозданием",overdue:"Просрочка"};
+const SLACLS={ok:"sla-ok",late:"sla-late",overdue:"sla-overdue"};
+const CXCLS={"Низкая":"cx-low","Средняя":"cx-mid","Высокая":"cx-high"};
+
+function renderHead(){
+  thead.innerHTML = COLS.map(c=>{
+    const arrow = state.sortKey===c.k ? (state.sortDir>0?"▲":"▼") : "";
+    return `<th data-k="${c.k}">${c.t} <span class="arrow">${arrow}</span></th>`;
+  }).join("");
+  thead.querySelectorAll("th").forEach(th=>th.onclick=()=>{
+    const k=th.dataset.k;
+    if(state.sortKey===k) state.sortDir*=-1; else {state.sortKey=k;state.sortDir=1;}
+    render();
+  });
+}
+function sortRows(rows){
+  const k=state.sortKey,d=state.sortDir;
+  return [...rows].sort((a,b)=>{
+    let x=a[k],y=b[k];
+    if(x instanceof Date||y instanceof Date){x=x?x.getTime():0;y=y?y.getTime():0;}
+    if(typeof x==="string"){return x.localeCompare(y,"ru")*d;}
+    return (x>y?1:x<y?-1:0)*d;
+  });
+}
+function renderTable(rows){
+  rowCount.textContent = `Показано ${rows.length} из ${DATA.length}`;
+  if(!rows.length){tbody.innerHTML=`<tr><td colspan="${COLS.length}" class="empty">Ничего не найдено — измените фильтры</td></tr>`;return;}
+  tbody.innerHTML = rows.map(r=>`<tr>
+    <td>${r.idx}</td><td>${r.dept}</td><td>${r.employee}</td>
+    <td><a href="${r.url}" target="_blank" rel="noopener">${r.ticket}</a></td>
+    <td>${r.client}</td><td>${fmt(r.submitted)}</td>
+    <td><span class="badge ${STBADGE[r.status]}">${r.status}</span></td>
+    <td>${fmt(r.completed)||"—"}</td><td>${r.type}</td>
+    <td class="${CXCLS[r.complexity]}">${r.complexity}</td>
+    <td>${fmt(r.deadline)}</td>
+    <td class="${SLACLS[r.sla]}">${SLATXT[r.sla]}</td>
+  </tr>`).join("");
+}
+
+/* ===== Главный рендер ===== */
+let currentRows=[];
+function render(){
+  const filtered = applyFilters();
+  const m = metrics(filtered);
+  renderKpis(m);
+  barChart(chartType,countBy(filtered,"type"),k=>TYPE_COLOR[k]||"#adb5bd");
+  barChart(chartStatus,countBy(filtered,"status"),k=>STATUS_COLOR[k]||"#adb5bd");
+  deptComplexityChart(chartDept,filtered);
+  renderHead();
+  currentRows = sortRows(filtered);
+  renderTable(currentRows);
+}
+
+/* ===== CSV ===== */
+function toCsv(rows){
+  const head=["№","Отдел","ФИО","Заявка","Ссылка","Клиент","Подана","Статус",
+    "Завершена","Тип","Сложность","Плановый срок","Нарушение срока"];
+  const lines=[head.join(";")];
+  rows.forEach(r=>{
+    const cells=[r.idx,r.dept,r.employee,r.ticket,r.url,r.client,fmt(r.submitted),
+      r.status,fmt(r.completed),r.type,r.complexity,fmt(r.deadline),SLATXT[r.sla]];
+    lines.push(cells.map(c=>{
+      c=String(c==null?"":c);
+      return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;
+    }).join(";"));
+  });
+  return lines.join("\r\n");
+}
+function downloadCsv(text,name){
+  const blob=new Blob(["﻿"+text],{type:"text/csv;charset=utf-8;"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+/* ===== Отчёт по отделу ===== */
+function buildReport(dept){
+  const rows = DATA.filter(r=>r.dept===dept);
+  const m = metrics(rows);
+  const byType = countBy(rows,"type");
+  const typeLines = TYPES.filter(t=>byType[t]).map(t=>`   • ${t}: ${byType[t]}`).join("\n");
+  const text =
+`Отчёт по отделу: ${dept}
+Дата формирования: ${fmt(TODAY)}
+────────────────────────────
+Всего заявок:            ${m.total}
+Завершено:               ${m.done}
+В работе / на проверке:  ${m.active}
+Нарушение срока:         ${m.late}
+SLA (в срок):            ${m.slaPct}%
+Среднее время решения:   ${m.avg} дн.
+
+Разбивка по характеру обращений:
+${typeLines||"   — нет данных"}`;
+  return {text,rows,m};
+}
+let reportCtx=null;
+function openReport(){
+  const dept = state.dept || Object.keys(DEPTS)[0];
+  if(!state.dept){state.dept=dept;fDept.value=dept;refreshEmpSelect();render();}
+  reportCtx = buildReport(dept);
+  mSub.textContent = state.dept ? `Отдел: ${dept} · ${reportCtx.rows.length} заявок` : "";
+  mReport.textContent = reportCtx.text;
+  overlay.classList.add("open");
+}
+
+/* ===== Привязка событий ===== */
+function init(){
+  document.getElementById("today").textContent = fmt(TODAY);
+  fillSelect(fDept,Object.keys(DEPTS),"Все отделы");
+  fillSelect(fStatus,STATUSES,"Все статусы");
+  fillSelect(fType,TYPES,"Все типы");
+  fillSelect(fCx,CX,"Любая сложность");
+  refreshEmpSelect();
+
+  fDept.onchange=()=>{state.dept=fDept.value;refreshEmpSelect();render();};
+  fEmp.onchange=()=>{state.emp=fEmp.value;render();};
+  fStatus.onchange=()=>{state.status=fStatus.value;render();};
+  fType.onchange=()=>{state.type=fType.value;render();};
+  fCx.onchange=()=>{state.cx=fCx.value;render();};
+  fFrom.onchange=()=>{state.from=fFrom.value;render();};
+  fTo.onchange=()=>{state.to=fTo.value;render();};
+  fSearch.oninput=()=>{state.q=fSearch.value;render();};
+
+  btnReset.onclick=()=>{
+    Object.assign(state,{dept:"",emp:"",status:"",type:"",cx:"",from:"",to:"",q:""});
+    [fDept,fEmp,fStatus,fType,fCx,fFrom,fTo,fSearch].forEach(e=>e.value="");
+    refreshEmpSelect();render();
+  };
+  btnCsv.onclick=()=>downloadCsv(toCsv(currentRows),`Реестр_заявок_${fmt(TODAY)}.csv`);
+  btnReport.onclick=openReport;
+
+  mClose.onclick=mClose2.onclick=()=>overlay.classList.remove("open");
+  overlay.onclick=e=>{if(e.target===overlay)overlay.classList.remove("open");};
+  mCsv.onclick=()=>{if(reportCtx)downloadCsv(toCsv(reportCtx.rows),`Отчёт_${state.dept}_${fmt(TODAY)}.csv`);};
+  mMail.onclick=()=>{
+    if(!reportCtx)return;
+    const subj=`Отчёт по отделу ${state.dept} на ${fmt(TODAY)}`;
+    location.href=`mailto:?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(reportCtx.text)}`;
+  };
+
+  render();
+}
+init();
+</script>
+</body>
+</html>
